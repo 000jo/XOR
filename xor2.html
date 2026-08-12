@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XOR Binary Cipher</title>
+<style>
+* {
+    box-sizing: border-box;
+}
+:root {
+    --bg: #0f1117;
+    --panel: #171a21;
+    --panel2: #1d212b;
+    --border: #303642;
+    --text: #f2f4f7;
+    --muted: #9ba3af;
+    --accent: #5b8cff;
+    --accent-hover: #4778e8;
+    --success: #42b883;
+    --error: #ff7373;
+}
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        Arial,
+        sans-serif;
+}
+.container {
+    width: min(1000px, 100%);
+    margin: auto;
+    padding: 24px;
+}
+h1 {
+    margin: 0 0 6px;
+    font-size: 30px;
+}
+.subtitle {
+    margin: 0 0 24px;
+    color: var(--muted);
+}
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+}
+.field {
+    margin-bottom: 20px;
+}
+label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+textarea,
+input {
+    width: 100%;
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px;
+    outline: none;
+    font-size: 15px;
+}
+textarea:focus,
+input:focus {
+    border-color: var(--accent);
+}
+textarea {
+    min-height: 145px;
+    resize: vertical;
+}
+#message {
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        Arial,
+        sans-serif;
+}
+#output {
+    min-height: 240px;
+    resize: vertical;
+    font-family: Consolas, Monaco, monospace;
+    word-break: break-all;
+}
+#key {
+    font-family: Consolas, Monaco, monospace;
+}
+.counter {
+    text-align: right;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+.hint {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 7px;
+}
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+button {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px 18px;
+    background: var(--panel2);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+button:hover {
+    background: #282d38;
+}
+button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+button.primary:hover {
+    background: var(--accent-hover);
+}
+button.danger {
+    color: #ff9b9b;
+}
+.info {
+    color: var(--muted);
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.status {
+    margin-top: 14px;
+    padding: 11px 13px;
+    background: var(--panel2);
+    border-radius: 8px;
+    color: var(--muted);
+}
+.status.success {
+    color: var(--success);
+}
+.status.error {
+    color: var(--error);
+}
+footer {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+    padding-bottom: 30px;
+}
+@media (max-width: 600px) {
+    .container {
+        padding: 14px;
+    }
+    h1 {
+        font-size: 25px;
+    }
+    .panel {
+        padding: 15px;
+    }
+    button {
+        width: 100%;
+    }
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>XOR Binary Cipher</h1>
+    <p class="subtitle">
+        Lokale Ver- und Entschlüsselung
+    </p>
+    <!-- EINGABE -->
+    <div class="panel">
+        <div class="field">
+            <label for="message">
+                Nachricht
+            </label>
+            <textarea
+                id="message"
+                placeholder="Nachricht eingeben..."
+                spellcheck="false"
+            ></textarea>
+            <div class="counter">
+                <span id="messageBytes">0</span> Bytes
+            </div>
+        </div>
+        <div class="field">
+            <label for="key">
+                Schlüssel
+            </label>
+            <input
+                id="key"
+                type="password"
+                placeholder="Schlüssel eingeben..."
+                autocomplete="off"
+            >
+            <div class="hint">
+                Der Schlüssel wird lokal mit SHA-256 verarbeitet.
+            </div>
+        </div>
+        <div class="buttons">
+            <button
+                class="primary"
+                id="encryptButton"
+            >
+                Verschlüsseln
+            </button>
+            <button
+                class="primary"
+                id="decryptButton"
+            >
+                Entschlüsseln
+            </button>
+            <button id="copyButton">
+                Binärtext kopieren
+            </button>
+            <button id="pasteButton">
+                Binärtext einfügen
+            </button>
+            <button
+                class="danger"
+                id="clearButton"
+            >
+                Alles löschen
+            </button>
+        </div>
+    </div>
+    <!-- AUSGABE -->
+    <div class="panel">
+        <label for="output">
+            Verschlüsselter Binärtext
+        </label>
+        <textarea
+            id="output"
+            placeholder="Hier erscheint die verschlüsselte Binärfolge..."
+            spellcheck="false"
+        ></textarea>
+        <div class="counter">
+            <span id="outputBits">0</span> Bits
+            ·
+            <span id="outputBytes">0</span> Bytes
+        </div>
+    </div>
+    <!-- INFORMATION -->
+    <div class="panel">
+        <label>
+            Informationen
+        </label>
+        <div class="info">
+            <div>
+                SHA-256:
+                <span id="hash">—</span>
+            </div>
+        </div>
+        <div
+            id="status"
+            class="status"
+        >
+            Bereit
+        </div>
+    </div>
+    <footer>
+        Alle Berechnungen finden lokal in deinem Browser statt.
+        Es werden keine Daten an einen Server übertragen.
+        <br><br>
+        Hinweis: Das hier verwendete XOR-Verfahren ist ein
+        Lern-/Experimentierprojekt und keine moderne sichere
+        Verschlüsselung.
+    </footer>
+</div>
+<script>
+/* =========================================================
+   UTF-8
+   ========================================================= */
+const encoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8", {
+    fatal: true
+});
+/* =========================================================
+   SHA-256
+   Reine JavaScript-Implementierung
+   ========================================================= */
+const K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,
+    0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
+    0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
+    0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+    0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
+    0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5,
+    0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+]);
+function rotr(x, n) {
+    return (x >>> n) | (x << (32 - n));
+}
+function sha256(bytes) {
+    const bitLength = bytes.length * 8;
+    const paddedLength =
+        ((bytes.length + 9 + 63) >> 6) << 6;
+    const data = new Uint8Array(paddedLength);
+    data.set(bytes);
+    data[bytes.length] = 0x80;
+    // Länge in Bits, Big Endian
+    for (let i = 0; i < 8; i++) {
+        data[paddedLength - 1 - i] =
+            Math.floor(bitLength / Math.pow(256, i)) & 0xff;
+    }
+    let h0 = 0x6a09e667;
+    let h1 = 0xbb67ae85;
+    let h2 = 0x3c6ef372;
+    let h3 = 0xa54ff53a;
+    let h4 = 0x510e527f;
+    let h5 = 0x9b05688c;
+    let h6 = 0x1f83d9ab;
+    let h7 = 0x5be0cd19;
+    const w = new Uint32Array(64);
+    for (
+        let offset = 0;
+        offset < data.length;
+        offset += 64
+    ) {
+        for (let i = 0; i < 16; i++) {
+            const p = offset + i * 4;
+            w[i] =
+                ((data[p] << 24) |
+                (data[p + 1] << 16) |
+                (data[p + 2] << 8) |
+                data[p + 3]) >>> 0;
+        }
+        for (let i = 16; i < 64; i++) {
+            const s0 =
+                rotr(w[i - 15], 7) ^
+                rotr(w[i - 15], 18) ^
+                (w[i - 15] >>> 3);
+            const s1 =
+                rotr(w[i - 2], 17) ^
+                rotr(w[i - 2], 19) ^
+                (w[i - 2] >>> 10);
+            w[i] =
+                (w[i - 16] +
+                s0 +
+                w[i - 7] +
+                s1) >>> 0;
+        }
+        let a = h0;
+        let b = h1;
+        let c = h2;
+        let d = h3;
+        let e = h4;
+        let f = h5;
+        let g = h6;
+        let h = h7;
+        for (let i = 0; i < 64; i++) {
+            const S1 =
+                rotr(e, 6) ^
+                rotr(e, 11) ^
+                rotr(e, 25);
+            const ch =
+                (e & f) ^
+                (~e & g);
+            const temp1 =
+                (h + S1 + ch + K[i] + w[i]) >>> 0;
+            const S0 =
+                rotr(a, 2) ^
+                rotr(a, 13) ^
+                rotr(a, 22);
+            const maj =
+                (a & b) ^
+                (a & c) ^
+                (b & c);
+            const temp2 =
+                (S0 + maj) >>> 0;
+            h = g;
+            g = f;
+            f = e;
+            e = (d + temp1) >>> 0;
+            d = c;
+            c = b;
+            b = a;
+            a = (temp1 + temp2) >>> 0;
+        }
+        h0 = (h0 + a) >>> 0;
+        h1 = (h1 + b) >>> 0;
+        h2 = (h2 + c) >>> 0;
+        h3 = (h3 + d) >>> 0;
+        h4 = (h4 + e) >>> 0;
+        h5 = (h5 + f) >>> 0;
+        h6 = (h6 + g) >>> 0;
+        h7 = (h7 + h) >>> 0;
+    }
+    const result = new Uint8Array(32);
+    const values = [
+        h0, h1, h2, h3,
+        h4, h5, h6, h7
+    ];
+    for (let i = 0; i < values.length; i++) {
+        result[i * 4] =
+            values[i] >>> 24;
+        result[i * 4 + 1] =
+            (values[i] >>> 16) & 0xff;
+        result[i * 4 + 2] =
+            (values[i] >>> 8) & 0xff;
+        result[i * 4 + 3] =
+            values[i] & 0xff;
+    }
+    return result;
+}
+/* =========================================================
+   Hilfsfunktionen
+   ========================================================= */
+function hashKey(key) {
+    return sha256(
+        encoder.encode(key)
+    );
+}
+function bytesToHex(bytes) {
+    return Array.from(bytes)
+        .map(
+            byte =>
+                byte
+                    .toString(16)
+                    .padStart(2, "0")
+        )
+        .join("");
+}
+function bytesToBinary(bytes) {
+    let result = "";
+    for (const byte of bytes) {
+        result +=
+            byte
+                .toString(2)
+                .padStart(8, "0");
+    }
+    return result;
+}
+function binaryToBytes(binary) {
+    binary =
+        binary.replace(/\s/g, "");
+    if (!binary) {
+        throw new Error(
+            "Kein Binärtext vorhanden."
+        );
+    }
+    if (!/^[01]+$/.test(binary)) {
+        throw new Error(
+            "Der Binärtext darf nur aus 0 und 1 bestehen."
+        );
+    }
+    if (binary.length % 8 !== 0) {
+        throw new Error(
+            "Die Länge des Binärtexts muss durch 8 teilbar sein."
+        );
+    }
+    const result =
+        new Uint8Array(binary.length / 8);
+    for (
+        let i = 0;
+        i < binary.length;
+        i += 8
+    ) {
+        result[i / 8] =
+            parseInt(
+                binary.substring(i, i + 8),
+                2
+            );
+    }
+    return result;
+}
+function xorBytes(data, key) {
+    const result =
+        new Uint8Array(data.length);
+    for (let i = 0; i < data.length; i++) {
+        result[i] =
+            data[i] ^
+            key[i % key.length];
+    }
+    return result;
+}
+/* =========================================================
+   UI
+   ========================================================= */
+function setStatus(text, type = "") {
+    const status =
+        document.getElementById("status");
+    status.textContent = text;
+    status.className = "status";
+    if (type) {
+        status.classList.add(type);
+    }
+}
+function updateMessageCounter() {
+    const bytes =
+        encoder.encode(
+            document.getElementById("message").value
+        ).length;
+    document.getElementById(
+        "messageBytes"
+    ).textContent = bytes;
+}
+function updateOutputCounter() {
+    const binary =
+        document.getElementById("output")
+        .value
+        .replace(/\s/g, "");
+    document.getElementById(
+        "outputBits"
+    ).textContent = binary.length;
+    document.getElementById(
+        "outputBytes"
+    ).textContent =
+        binary.length / 8;
+}
+/* =========================================================
+   Verschlüsseln
+   ========================================================= */
+function encrypt() {
+    try {
+        const message =
+            document.getElementById("message").value;
+        const key =
+            document.getElementById("key").value;
+        if (!message) {
+            throw new Error(
+                "Bitte eine Nachricht eingeben."
+            );
+        }
+        if (!key) {
+            throw new Error(
+                "Bitte einen Schlüssel eingeben."
+            );
+        }
+        const messageBytes =
+            encoder.encode(message);
+        const hashedKey =
+            hashKey(key);
+        document.getElementById(
+            "hash"
+        ).textContent =
+            bytesToHex(hashedKey);
+        const encrypted =
+            xorBytes(
+                messageBytes,
+                hashedKey
+            );
+        document.getElementById(
+            "output"
+        ).value =
+            bytesToBinary(encrypted);
+        updateOutputCounter();
+        setStatus(
+            "Verschlüsselung erfolgreich.",
+            "success"
+        );
+    } catch (error) {
+        setStatus(
+            error.message,
+            "error"
+        );
+    }
+}
+/* =========================================================
+   Entschlüsseln
+   ========================================================= */
+function decrypt() {
+    try {
+        const binary =
+            document.getElementById("output").value;
+        const key =
+            document.getElementById("key").value;
+        if (!binary.trim()) {
+            throw new Error(
+                "Bitte einen Binärtext eingeben."
+            );
+        }
+        if (!key) {
+            throw new Error(
+                "Bitte einen Schlüssel eingeben."
+            );
+        }
+        const encrypted =
+            binaryToBytes(binary);
+        const hashedKey =
+            hashKey(key);
+        document.getElementById(
+            "hash"
+        ).textContent =
+            bytesToHex(hashedKey);
+        const decryptedBytes =
+            xorBytes(
+                encrypted,
+                hashedKey
+            );
+        let message;
+        try {
+            message =
+                decoder.decode(
+                    decryptedBytes
+                );
+        } catch {
+            throw new Error(
+                "Entschlüsselung fehlgeschlagen. " +
+                "Der Schlüssel ist vermutlich falsch."
+            );
+        }
+        document.getElementById(
+            "message"
+        ).value = message;
+        updateMessageCounter();
+        setStatus(
+            "Entschlüsselung erfolgreich.",
+            "success"
+        );
+    } catch (error) {
+        setStatus(
+            error.message,
+            "error"
+        );
+    }
+}
+/* =========================================================
+   Kopieren
+   ========================================================= */
+async function copyOutput() {
+    const output =
+        document.getElementById("output");
+    if (!output.value) {
+        setStatus(
+            "Kein Binärtext vorhanden.",
+            "error"
+        );
+        return;
+    }
+    try {
+        await navigator.clipboard.writeText(
+            output.value
+        );
+        setStatus(
+            "Binärtext kopiert.",
+            "success"
+        );
+    } catch {
+        output.focus();
+        output.select();
+        document.execCommand("copy");
+        setStatus(
+            "Binärtext kopiert.",
+            "success"
+        );
+    }
+}
+/* =========================================================
+   Einfügen
+   ========================================================= */
+async function pasteOutput() {
+    try {
+        const text =
+            await navigator.clipboard.readText();
+        document.getElementById(
+            "output"
+        ).value = text;
+        updateOutputCounter();
+        setStatus(
+            "Binärtext eingefügt.",
+            "success"
+        );
+    } catch {
+        setStatus(
+            "Der Browser hat den Zugriff " +
+            "auf die Zwischenablage blockiert.",
+            "error"
+        );
+    }
+}
+/* =========================================================
+   Löschen
+   ========================================================= */
+function clearAll() {
+    document.getElementById(
+        "message"
+    ).value = "";
+    document.getElementById(
+        "key"
+    ).value = "";
+    document.getElementById(
+        "output"
+    ).value = "";
+    document.getElementById(
+        "hash"
+    ).textContent = "—";
+    updateMessageCounter();
+    updateOutputCounter();
+    setStatus("Bereit");
+}
+/* =========================================================
+   Buttons
+   ========================================================= */
+document.getElementById(
+    "encryptButton"
+).addEventListener(
+    "click",
+    encrypt
+);
+document.getElementById(
+    "decryptButton"
+).addEventListener(
+    "click",
+    decrypt
+);
+document.getElementById(
+    "copyButton"
+).addEventListener(
+    "click",
+    copyOutput
+);
+document.getElementById(
+    "pasteButton"
+).addEventListener(
+    "click",
+    pasteOutput
+);
+document.getElementById(
+    "clearButton"
+).addEventListener(
+    "click",
+    clearAll
+);
+/* =========================================================
+   Live-Zähler
+   ========================================================= */
+document.getElementById(
+    "message"
+).addEventListener(
+    "input",
+    updateMessageCounter
+);
+document.getElementById(
+    "output"
+).addEventListener(
+    "input",
+    updateOutputCounter
+);
+/* =========================================================
+   Tastaturkürzel
+   ========================================================= */
+document.addEventListener(
+    "keydown",
+    event => {
+        if (
+            (event.ctrlKey || event.metaKey) &&
+            event.key === "Enter"
+        ) {
+            event.preventDefault();
+            encrypt();
+        }
+    }
+);
+/* =========================================================
+   Start
+   ========================================================= */
+updateMessageCounter();
+updateOutputCounter();
+</script>
+</body>
+</html>
